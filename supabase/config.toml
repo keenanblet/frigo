@@ -1,0 +1,23 @@
+# Configuration minimale de la CLI Supabase (valeurs par défaut pour le reste).
+# Docs : https://supabase.com/docs/guides/local-development/cli/config
+project_id = "frigo"
+
+[api]
+schemas = ["public", "graphql_public"]
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/confirm", "http://localhost:3000/auth/callback"]
+
+[auth.email]
+enable_signup = true
+# Connexion par e-mail + mot de passe, sans confirmation de l'adresse
+enable_confirmations = false
+
+# Edge Function appelée par pg_cron (pas de JWT utilisateur) : l'authentification
+# est faite dans la fonction par le header `x-cron-secret` (CRON_SECRET).
+[functions.send-expiry-notifications]
+verify_jwt = false
