@@ -4,8 +4,7 @@ import type { MouseEvent } from "react";
 import { CalendarDays } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/cn";
-import { useRevealSelected } from "@/lib/use-reveal-selected";
-import { DATE_SHORTCUTS, formatExpiry, isIsoDate, shortcutDate, type IsoDate } from "@/lib/dates";
+import { formatExpiry, formatPickedDate, isIsoDate, NO_DATE, type IsoDate } from "@/lib/dates";
 
 /**
  * Empêche un bouton de prendre le focus au toucher : le champ texte le garde et
@@ -15,27 +14,27 @@ export function keepKeyboardOpen(event: MouseEvent) {
   if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
 }
 
-export type DateShortcut = { days: number; label: string };
 export type DateProposal = { label: string; date: IsoDate };
 
 export type DateChipsProps = {
-  /** Date retenue. */
-  value: IsoDate;
+  /** Date retenue, `NO_DATE` pour « sans date », `null` si rien n'est encore choisi. */
+  value: IsoDate | null;
   today: IsoDate;
   /** `exact` : date choisie dans le calendrier (donc lue sur l'emballage). */
   onSelect: (date: IsoDate, exact: boolean) => void;
-  /** Puce de tête (« Auto ») et son état. */
+  /** Date estimée : présélectionnée, ou proposée en puce quand on s'en est écarté. */
   proposal?: DateProposal | null;
   proposalSelected?: boolean;
   onSelectProposal?: () => void;
+  /** Propose « Sans date ». */
+  allowNone?: boolean;
   label?: string;
-  shortcuts?: readonly DateShortcut[];
   /** Première date proposée par le calendrier. */
   min?: IsoDate;
   className?: string;
 };
 
-/** Raccourcis de date sur une ligne défilante, terminés par le calendrier natif. */
+/** Le calendrier, en un tap et avec la date écrite en entier ; « Sans date » à côté. */
 export function DateChips({
   value,
   today,
@@ -43,44 +42,40 @@ export function DateChips({
   proposal,
   proposalSelected = false,
   onSelectProposal,
+  allowNone = false,
   label = "Date limite",
-  shortcuts = DATE_SHORTCUTS,
   min,
   className,
 }: DateChipsProps) {
-  const custom = !proposalSelected && !shortcuts.some((s) => shortcutDate(today, s.days) === value);
-
-  const row = useRevealSelected<HTMLDivElement>(`${value}|${proposalSelected}`);
+  const none = value === NO_DATE;
+  const picked = value !== null && !none;
 
   return (
     <div
-      ref={row}
       role="group"
       aria-label={label}
       onMouseDown={keepKeyboardOpen}
-      className={cn("scroll-row flex items-center gap-2 overflow-x-auto py-1", className)}
+      className={cn("flex flex-wrap items-center gap-2 py-1", className)}
     >
-      {proposal ? (
-        <Chip selected={proposalSelected} onClick={onSelectProposal}>
+      <DatePicker
+        value={picked ? value : null}
+        min={min}
+        active={picked}
+        text={picked ? formatPickedDate(value, today) : "Choisir une date"}
+        label={label}
+        onSelect={(date) => onSelect(date, true)}
+        className="h-11 flex-1 justify-center whitespace-nowrap"
+      />
+      {allowNone ? (
+        <Chip selected={none} onClick={() => onSelect(NO_DATE, false)} className="h-11 before:inset-y-0">
+          Sans date
+        </Chip>
+      ) : null}
+      {proposal && !proposalSelected ? (
+        <Chip onClick={onSelectProposal} className="h-11 before:inset-y-0">
           {proposal.label} · {formatExpiry(proposal.date, today)}
         </Chip>
       ) : null}
-      {shortcuts.map(({ days, label: text }) => {
-        const date = shortcutDate(today, days);
-        return (
-          <Chip key={days} selected={!proposalSelected && date === value} onClick={() => onSelect(date, false)}>
-            {text}
-          </Chip>
-        );
-      })}
-      <DatePicker
-        value={value}
-        min={min}
-        active={custom}
-        text={custom ? formatExpiry(value, today) : "Choisir"}
-        label={label}
-        onSelect={(date) => onSelect(date, true)}
-      />
     </div>
   );
 }
@@ -93,13 +88,15 @@ export function DatePicker({
   text,
   label,
   onSelect,
+  className,
 }: {
-  value: IsoDate;
+  value: IsoDate | null;
   min?: IsoDate;
   active: boolean;
   text: string;
   label: string;
   onSelect: (date: IsoDate) => void;
+  className?: string;
 }) {
   return (
     <span
@@ -108,6 +105,7 @@ export function DatePicker({
         "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-meta font-medium tabular",
         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent",
         active ? "bg-accent text-on-accent" : "bg-sunken text-ink",
+        className,
       )}
     >
       <CalendarDays size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -115,7 +113,7 @@ export function DatePicker({
       <input
         type="date"
         aria-label={`${label} : choisir dans le calendrier`}
-        value={value}
+        value={value ?? ""}
         min={min}
         onChange={(e) => {
           if (isIsoDate(e.target.value)) onSelect(e.target.value);

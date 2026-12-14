@@ -16,9 +16,8 @@ import {
   type FoodWithUrgency,
   type StorageLocation,
 } from "@/lib/data";
-import { formatLongDate, isIsoDate, longDaysLabel } from "@/lib/dates";
+import { formatLongDate, isIsoDate, longDaysLabel, NO_DATE } from "@/lib/dates";
 import { FOOD_UNITS, foodFormSchema, type FoodFormInput, type FoodFormValues } from "@/lib/schemas/food";
-import { FREEZER_DATE_SHORTCUTS, MEAL_DATE_SHORTCUTS } from "@/lib/meals/meal-type";
 import { movePatch, thawNote, withoutThawNote, type MovePlan } from "@/lib/storage/move";
 import { DateChips } from "./date-chips";
 import type { DetailMode, FoodInteractions } from "./food-interactions";
@@ -52,7 +51,11 @@ export function FoodDetailSheet({
       onClose={onClose}
       title={food?.name ?? "Aliment"}
       description={
-        food ? `${longDaysLabel(food.daysLeft, soonThreshold)} · ${formatLongDate(food.expiry_date)}` : undefined
+        food
+          ? food.expiry_date === NO_DATE
+            ? longDaysLabel(food.daysLeft)
+            : `${longDaysLabel(food.daysLeft, soonThreshold)} · ${formatLongDate(food.expiry_date)}`
+          : undefined
       }
       footer={
         <Button type="submit" form={formId} size="lg" fullWidth disabled={!formState.dirty} loading={formState.saving}>
@@ -256,13 +259,8 @@ function DetailBody({
           <DateChips
             value={isIsoDate(expiryDate) ? expiryDate : food.expiry_date}
             today={today}
-            shortcuts={
-              storage === "freezer"
-                ? FREEZER_DATE_SHORTCUTS
-                : food.kind === "prepared_meal" || move?.plan.effect === "thaw"
-                  ? MEAL_DATE_SHORTCUTS
-                  : undefined
-            }
+            // Un plat cuisiné ou un produit décongelé a toujours une date.
+            allowNone={food.kind !== "prepared_meal" && move?.plan.effect !== "thaw"}
             proposal={move?.plan.source ? { label: "Estimée", date: move.plan.date } : null}
             proposalSelected={Boolean(move?.plan.source) && expiryDate === move?.plan.date}
             onSelectProposal={() => {

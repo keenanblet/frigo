@@ -5,6 +5,7 @@ import { inferFood } from "../catalog/infer";
 import { buildHistory, guessFood } from "../catalog/suggest";
 import { categoryRules } from "../conservation-seed.test-helper";
 import type { StorageLocation } from "../data/types";
+import { daysLeft, formatExpiry, longDaysLabel, NO_DATE, urgencyOf } from "../dates";
 import { movePatch, planMove, withoutThawNote, type MovableFood, type MovePlan } from "./move";
 import { FREEZER_DAYS } from "./shelf-life";
 import { ZONES, zoneFromSlug } from "./zones";
@@ -145,6 +146,18 @@ test("ancien panier, sans zone : toujours lisible", () => {
   assert.equal(basketStorage(items[0], "surgeles"), "freezer"); // comme avant les zones
   assert.equal(basketStorage(items[1], null), "fridge");
   assert.equal(basketStorage(items[2], "surgeles"), "pantry");
+});
+
+test("sans date : jamais urgent, gardé au congélateur, mais daté une fois décongelé", () => {
+  const days = daysLeft(NO_DATE, TODAY);
+  assert.equal(urgencyOf(days), "ok");
+  assert.equal(longDaysLabel(days), "Sans date limite");
+  assert.equal(formatExpiry(NO_DATE, TODAY), "sans date");
+  assert.equal(accepted(plan(food({ storage: "pantry", expiry_date: NO_DATE }), "freezer")).date, NO_DATE);
+  assert.equal(accepted(plan(food({ storage: "freezer", expiry_date: NO_DATE }), "fridge")).date, "2026-12-13");
+  // Le foyer n'en retient pas une durée absurde.
+  const row = { name: "Riz", category_id: null, expiry_date: NO_DATE, created_at: "2026-12-10T10:00:00Z", storage: "pantry" as const };
+  assert.deepEqual(buildHistory([row])[0].days, {});
 });
 
 test("zone dans l'adresse", () => {

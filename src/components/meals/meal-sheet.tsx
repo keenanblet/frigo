@@ -16,9 +16,7 @@ import { useFoodActions, useFoodReference, useFoods, type FoodWithUrgency, type 
 import { addDays, formatExpiry, formatLongDate, type IsoDate } from "@/lib/dates";
 import {
   estimateExpiry,
-  FREEZER_DATE_SHORTCUTS,
   guessMealType,
-  MEAL_DATE_SHORTCUTS,
   MEAL_TYPE_LABELS,
   MEAL_TYPES,
   mealDays,
@@ -290,7 +288,6 @@ function MealForm({
           today={today}
           min={today}
           label="Date limite du plat"
-          shortcuts={storage === "freezer" ? FREEZER_DATE_SHORTCUTS : MEAL_DATE_SHORTCUTS}
           proposal={{ label: "Estimée", date: estimate }}
           proposalSelected={chosenDate === null}
           onSelectProposal={() => setChosenDate(null)}

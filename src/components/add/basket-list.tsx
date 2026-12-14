@@ -4,7 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { CategoryChips } from "@/components/foods/category-chips";
 import { DateChips, keepKeyboardOpen } from "@/components/foods/date-chips";
-import { Stepper } from "@/components/foods/stepper";
+import { QuantityField } from "@/components/foods/quantity-field";
 import { ZoneChips } from "@/components/foods/zone-chips";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -13,7 +13,6 @@ import { inferFood } from "@/lib/catalog/infer";
 import { guessFood } from "@/lib/catalog/suggest";
 import { useFoodReference, type StorageLocation } from "@/lib/data";
 import { addDays, formatExpiry, type IsoDate } from "@/lib/dates";
-import { FREEZER_DATE_SHORTCUTS } from "@/lib/meals/meal-type";
 import { formatQuantity } from "@/lib/plural";
 import { zoneOf } from "@/lib/storage/zones";
 
@@ -126,10 +125,11 @@ function BasketEditor({ id, item, store, today }: { id: string; item: BasketItem
           if (e.key === "Enter") e.currentTarget.blur();
         }}
       />
+      <QuantityField quantity={item.quantity} unit={item.unit} onChange={(next) => store.update(item.id, next)} />
       <DateChips
         value={item.expiryDate}
         today={today}
-        shortcuts={storage === "freezer" ? FREEZER_DATE_SHORTCUTS : undefined}
+        allowNone
         onSelect={(expiryDate, exact) =>
           store.update(item.id, { expiryDate, expirySource: exact ? "package_dlc" : "manual" })
         }
@@ -140,16 +140,6 @@ function BasketEditor({ id, item, store, today }: { id: string; item: BasketItem
         value={item.categoryId}
         onSelect={(categoryId) => store.update(item.id, { categoryId })}
       />
-      <div className="flex items-center justify-between">
-        <span className="text-body">Quantité</span>
-        <Stepper
-          label="Quantité"
-          value={item.quantity}
-          unit={item.unit}
-          allowNull
-          onChange={(quantity) => store.update(item.id, { quantity, unit: quantity === null ? null : item.unit })}
-        />
-      </div>
     </div>
   );
 }

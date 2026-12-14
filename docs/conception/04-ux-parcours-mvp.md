@@ -79,21 +79,22 @@ L'écran s'ouvre depuis l'onglet central **Ajouter**. Le champ a le focus imméd
 2. **Champ nom** (grand, 17 pt) avec le texte d'aide « Ajouter un aliment… ».
    - Il comprend aussi deux raccourcis facultatifs : un nombre en tête (« 6 œufs » donne une quantité de 6) et une date en fin (« lardons 29/10 » donne le 29 octobre). Voir § 1.2.6.
 3. **Suggestions** : 3 au maximum, sur une ligne horizontale juste sous le champ. Chacune affiche l'icône de la catégorie et le nom. Taper une suggestion **remplit** le champ, la catégorie et la date par défaut, **sans valider**.
-4. **Ligne de puces de date** (défilement horizontal) :
-   `Auto · ven. 15` · `Aujourd'hui` · `Demain` · `+3 j` · `+7 j` · `+15 j` · `Choisir…`
-   - Une seule puce est active. La puce **Auto** n'apparaît que si l'aliment a une durée de conservation connue ; elle affiche la date calculée.
-   - `Choisir…` ouvre le sélecteur de date **natif** (`<input type="date">`). Ce n'est pas une modale maison.
+4. **Quantité et date**, toujours visibles sous le champ :
+   - **Quantité** facultative : − / +, ou le nombre écrit directement, et l'unité à côté.
+   - **Calendrier** : un bouton affiche la date en entier (« ven. 18 déc. ») et ouvre le sélecteur **natif** (`<input type="date">`). Pas de raccourcis « +15 j » : on ne sait pas à quelle date ils tombent.
+   - **Sans date** : pour les placards, le congélateur ou une date trop lointaine. L'aliment se trie en dernier et ne déclenche aucune notification. En base, c'est la date `9999-12-31` (`NO_DATE`).
+   - La date estimée est présélectionnée ; une puce `Estimée · 14 mars` permet d'y revenir si on a choisi autre chose.
 5. **Panier** : la liste des aliments en cours, **les plus récents en haut**. Chaque ligne affiche icône, nom, date relative (« 7 j ») et quantité (« ×6 ») quand elle est renseignée.
-   - Tap sur une ligne : elle se déplie sur place (nom, puces de date, stepper de quantité). Pas de modale.
+   - Tap sur une ligne : elle se déplie sur place (nom, quantité, date). Pas de modale.
    - Bouton × à droite, ou glissement vers la gauche : retire la ligne, avec un toast « Annuler ».
 6. **Bouton principal collé au-dessus du clavier** : « **Ranger 8 aliments** », désactivé si le panier est vide. Le libellé suit le nombre d'éléments, ce qui confirme à chaque ajout.
 
 #### 1.2.2 Boucle de saisie d'un aliment
 
 ```
-taper « yaou »  →  suggestion « Yaourt nature » (Produits laitiers, Auto = +15 j)
-tap sur la suggestion  →  champ = « Yaourt nature », puce Auto active
-(facultatif) tap sur une autre puce de date
+taper « yaou »  →  suggestion « Yaourt nature » (Produits laitiers, date estimée à 15 jours)
+tap sur la suggestion  →  champ = « Yaourt nature », date estimée affichée
+(facultatif) régler la quantité, choisir une date ou « Sans date »
 touche Entrée du clavier  →  l'aliment rejoint le panier (petit glissement vers le bas)
                           →  le champ se vide et GARDE le focus ; le clavier reste ouvert
 ```
@@ -107,7 +108,7 @@ Note technique (UX) : la soumission se fait avec `preventDefault` et un `focus()
 Les suggestions sont classées dans cet ordre :
 1. **Historique du foyer** : les aliments déjà saisis par le foyer, triés par fréquence et récence. On réutilise le nom exact, la catégorie et **la durée que le foyer a réellement choisie la dernière fois** pour cet aliment. Si le foyer met toujours « +7 j » au jambon, c'est ce qui sera proposé.
 2. **Base d'aliments courants** : environ 250 aliments en français, livrés avec l'app et donc disponibles hors ligne. Pour chacun : nom, synonymes (« yaourt » / « yoghourt »), catégorie, durée de conservation par défaut au réfrigérateur et indicateur « date imprimée probable » (oui pour les produits emballés).
-3. **Texte libre** : « Ajouter "xyz" », avec la catégorie « Autre » et sans puce Auto.
+3. **Texte libre** : « Ajouter "xyz" », avec la catégorie « Autre » et sans date estimée.
 
 La recherche ignore les accents et la casse, et tolère les fautes (« yaour », « oeuf » / « œuf »). Elle trouve aussi un mot au milieu du nom (« nature » trouve « Yaourt nature »).
 
@@ -115,11 +116,11 @@ La recherche ignore les accents et la casse, et tolère les fautes (« yaour »,
 
 #### 1.2.4 Logique de la date proposée (priorité décroissante)
 
-1. **Choix explicite** de l'utilisateur pour cet aliment (puce tapée ou date saisie dans le nom).
+1. **Choix explicite** de l'utilisateur pour cet aliment (calendrier, « Sans date » ou date saisie dans le nom).
 2. **Durée habituelle du foyer** pour cet aliment (historique).
-3. **Durée par défaut de la base** : puce « Auto ».
+3. **Durée par défaut de la base** : date « estimée ».
 4. **Dernière date choisie pendant la session d'ajout en cours** (voir ci-dessous).
-5. Aucune proposition : la puce `+7 j` est présélectionnée, avec le libellé « par défaut ».
+5. Aucune proposition : une date à 7 jours est présélectionnée, avec le libellé « par défaut ».
 
 **Faut-il mémoriser la dernière date ?** Oui, mais **seulement pour les aliments sans durée connue** (niveaux 4 et suivants), et **seulement pendant la session d'ajout**. La mémoire est remise à zéro après « Ranger » ou après 30 minutes d'inactivité.
 - Pourquoi : les courses arrivent par lots qui se ressemblent (les yaourts achetés ensemble, plusieurs produits emballés avec la même DLC). Quand l'aliment est inconnu, la date précédente est la meilleure estimation disponible.

@@ -1,7 +1,7 @@
 import { CalendarDays, Package } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { ExpirySource } from "@/lib/data";
-import { daysLeft, formatExpiry, type IsoDate } from "@/lib/dates";
+import { daysLeft, formatExpiry, NO_DATE, type IsoDate } from "@/lib/dates";
 
 /**
  * Date d'un ingrédient avec son origine. L'étiquette d'emballage a son icône et
@@ -26,7 +26,9 @@ export function IngredientDate({
     <span className={cn("flex items-center gap-1.5 text-meta", expired ? "text-urgent" : "text-ink-muted")}>
       <Icon size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
       <span>
-        {printed ? "Emballage" : source === "estimated_rule" ? "Estimée" : "Date notée"} : {formatExpiry(date, today)}
+        {date === NO_DATE
+          ? "Sans date"
+          : `${printed ? "Emballage" : source === "estimated_rule" ? "Estimée" : "Date notée"} : ${formatExpiry(date, today)}`}
         {expired ? ", dépassée" : ""}
       </span>
     </span>

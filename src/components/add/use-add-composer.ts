@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { BasketItem, BasketStore } from "@/lib/basket/basket-store";
+import type { Quantity } from "@/components/foods/quantity-field";
 import { capitalize } from "@/lib/catalog/normalize";
 import { inferFood } from "@/lib/catalog/infer";
 import { parseQuickInput } from "@/lib/catalog/parse";
 import { guessFood, suggestFoods, type FoodSuggestion } from "@/lib/catalog/suggest";
 import { useFoodHistory } from "@/lib/catalog/use-food-history";
 import { useFoodReference, useFoods, type StorageLocation } from "@/lib/data";
-import { addDays, type IsoDate } from "@/lib/dates";
+import { addDays, NO_DATE, type IsoDate } from "@/lib/dates";
 import { uuid } from "@/lib/uuid";
 
 const DEFAULT_DAYS = 7;
@@ -18,14 +19,16 @@ type DateChoice = { date: IsoDate; exact: boolean };
 
 /**
  * Saisie d'un aliment dans l'ajout en série : tout est déduit du texte, et
- * chaque déduction peut être remplacée par une puce.
+ * chaque déduction peut être remplacée à la main.
  *
- * Priorité de la date : date écrite ou puce choisie, durée habituelle du foyer,
- * durée du catalogue ou de la catégorie (« Auto »), dernière date de la session
+ * Priorité de la date : date écrite ou choisie (« Sans date » comprise), durée habituelle du foyer,
+ * durée du catalogue ou de la catégorie (« Estimée »), dernière date de la session
  * (« Idem », aliments inconnus uniquement), enfin +7 jours.
  *
+ * Quantité : écrite dans le texte, sinon réglée avec − / +.
+ *
  * Zone : puce choisie, sinon `zone` (écran ouvert depuis une zone), sinon déduite
- * de l'aliment. Changer de zone recalcule « Auto », jamais une date choisie.
+ * de l'aliment. Changer de zone recalcule « Estimée », jamais une date choisie.
  */
 export function useAddComposer(store: BasketStore, zone: StorageLocation | null) {
   const { today } = useFoods();
@@ -35,6 +38,7 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
   const [dateChoice, setDateChoice] = useState<DateChoice | null>(null);
   const [categoryChoice, setCategoryChoice] = useState<string | null>(null);
   const [storageChoice, setStorageChoice] = useState<StorageLocation | null>(null);
+  const [quantityChoice, setQuantityChoice] = useState<Quantity>({ quantity: null, unit: null });
   const [lastDate, setLastDate] = useState<IsoDate | null>(null);
 
   useEffect(() => {
@@ -67,7 +71,7 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
     const days = inferred.daysIn(storage, shelfLifeOf(known));
     const proposal =
       days !== null
-        ? { label: "Auto", date: addDays(today, days) }
+        ? { label: "Estimée", date: addDays(today, days) }
         : lastDate && lastDate >= today
           ? { label: "Idem", date: lastDate }
           : null;
@@ -93,6 +97,8 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
   const hasName = /\p{L}/u.test(parsed.name) && parsed.name.length <= 120;
   const current = resolve(acceptFirst);
 
+  const { quantity, unit }: Quantity = parsed.quantity !== null ? parsed : quantityChoice;
+
   /** Ajoute au panier ; renvoie faux si la saisie est vide ou sa date illisible. */
   const submit = (raw = false): boolean => {
     if (!hasName || parsed.invalidDate) return false;
@@ -103,13 +109,15 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
       categoryId: item.categoryId,
       expiryDate: item.date,
       expirySource: item.source,
-      quantity: parsed.quantity,
-      unit: parsed.unit,
+      quantity,
+      unit: quantity === null ? null : unit,
       storage: item.storage,
     });
-    if (item.explicit) setLastDate(item.explicit.date);
+    // « Sans date » ne vaut que pour cet aliment : le suivant est peut-être frais.
+    if (item.explicit && item.explicit.date !== NO_DATE) setLastDate(item.explicit.date);
     store.setDraft("");
     setDateChoice(null);
+    setQuantityChoice({ quantity: null, unit: null });
     setCategoryChoice(null);
     setStorageChoice(null);
     return true;
@@ -123,6 +131,8 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
     acceptFirst,
     hasName,
     current,
+    quantity,
+    unit,
     submit,
     setText: (value: string) => store.setDraft(value),
     /** Remplit le champ sans valider (quantité et date déjà écrites conservées). */
@@ -137,6 +147,11 @@ export function useAddComposer(store: BasketStore, zone: StorageLocation | null)
     selectProposal: () => {
       if (parsed.date || parsed.invalidDate) store.setDraft(parsed.textWithoutDate);
       setDateChoice(null);
+    },
+    selectQuantity: (next: Quantity) => {
+      // Le réglage remplace une quantité écrite dans le champ, sinon celle-ci l'emporterait.
+      if (parsed.quantity !== null) store.setDraft(parsed.textWithoutQuantity);
+      setQuantityChoice(next);
     },
     selectCategory: setCategoryChoice,
     selectStorage: setStorageChoice,

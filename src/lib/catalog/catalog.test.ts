@@ -53,6 +53,7 @@ test("date impossible ou incomplète signalée, jamais avalée", () => {
   assert.equal(parseQuickInput("lardons 29/", TODAY).invalidDate, "29/");
   assert.equal(parseQuickInput("lardons 29/10", TODAY).invalidDate, null);
   assert.equal(parseQuickInput("lardons 45/10", TODAY).name, "lardons");
+  assert.equal(parseQuickInput("6 œufs 29/10", TODAY).textWithoutQuantity, "œufs 29/10");
 });
 
 test("noms sans quantité ni date laissés intacts", () => {

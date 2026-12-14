@@ -13,6 +13,15 @@ export type Urgency = "expired" | "today" | "soon" | "ok";
 export const DEFAULT_TIMEZONE = "Europe/Paris";
 export const DEFAULT_SOON_THRESHOLD = 3;
 const DAY_MS = 86_400_000;
+
+/**
+ * Aliment sans date limite (placards, congélateur…). Une vraie date, très lointaine :
+ * il se trie en dernier, n'est jamais urgent et ne déclenche aucune notification,
+ * côté client comme en SQL. À ne jamais afficher telle quelle.
+ */
+export const NO_DATE: IsoDate = "9999-12-31";
+/** Même information à partir des jours restants (`daysLeft`). */
+export const isUndated = (days: number): boolean => days > 1_000_000;
 const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function pad(n: number, len = 2) {
@@ -111,27 +120,13 @@ export function shortDaysLabel(days: number): string {
 
 /** Libellé long, écrit comme par un humain : "Plus que 2 jours". */
 export function longDaysLabel(days: number, soonThreshold: number = DEFAULT_SOON_THRESHOLD): string {
+  if (isUndated(days)) return "Sans date limite";
   if (days === -1) return "Date dépassée depuis hier";
   if (days < -1) return `Date dépassée depuis ${-days} jours`;
   if (days === 0) return "À consommer aujourd'hui";
   if (days === 1) return "À consommer demain";
   if (days <= soonThreshold) return `Plus que ${days} jours`;
   return `Encore ${days} jours`;
-}
-
-/** Raccourcis de saisie de date (puces). */
-export const DATE_SHORTCUTS = [
-  { days: 0, label: "Auj." },
-  { days: 1, label: "Demain" },
-  { days: 3, label: "+3 j" },
-  { days: 7, label: "+7 j" },
-  { days: 15, label: "+15 j" },
-] as const;
-
-export type DateShortcutDays = (typeof DATE_SHORTCUTS)[number]["days"];
-
-export function shortcutDate(today: IsoDate, days: number): IsoDate {
-  return addDays(today, days);
 }
 
 const shortFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -151,13 +146,22 @@ const dayMonthYearFmt = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
-/** Date limite sans ambiguïté : "ven. 15" sous 7 jours, sinon "29 oct.", "5 nov. 2027" (à plus de 10 mois). */
+/** Date limite sans ambiguïté : "ven. 15" sous 7 jours, sinon "29 oct.", "5 nov. 2027" (à plus de 10 mois), "sans date". */
 export function formatExpiry(iso: IsoDate, today: IsoDate): string {
+  if (iso === NO_DATE) return "sans date";
   const days = daysLeft(iso, today);
   if (days >= 0 && days < 7) return formatShortDate(iso);
   // L'année n'est utile que si le jour et le mois seuls prêtent à confusion.
   const unambiguous = days > -180 && days < 300;
   return (unambiguous ? dayMonthFmt : dayMonthYearFmt).format(toUtcMs(iso));
+}
+
+const fullFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Date complète pour le bouton calendrier : "ven. 18 déc.", "5 nov. 2027" l'année suivante. */
+export function formatPickedDate(iso: IsoDate, today: IsoDate): string {
+  const sameYear = parseIsoDate(iso).year === parseIsoDate(today).year;
+  return (sameYear ? fullFmt : dayMonthYearFmt).format(toUtcMs(iso));
 }
 
 /** "15/12" */

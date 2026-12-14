@@ -78,19 +78,6 @@ export const estimateExpiry = (
   storage: MealStorage = "fridge",
 ): IsoDate => addDays(preparedAt, mealDays(type, rules, storage));
 
-export const MEAL_DATE_SHORTCUTS = [
-  { days: 1, label: "Demain" },
-  { days: 2, label: "+2 j" },
-  { days: 3, label: "+3 j" },
-] as const;
-
-/** Raccourcis de date au congélateur, pour un plat comme pour un aliment. */
-export const FREEZER_DATE_SHORTCUTS = [
-  { days: 30, label: "+30 j" },
-  { days: 60, label: "+60 j" },
-  { days: 90, label: "+90 j" },
-] as const;
-
 // --- Type déduit ----------------------------------------------------------------
 
 /** Mots reconnus dans le nom du plat ou d'un ingrédient. */

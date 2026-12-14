@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 import {
   DEFAULT_SOON_THRESHOLD,
+  isUndated,
   longDaysLabel,
   shortDaysLabel,
   urgencyOf,
@@ -56,9 +57,10 @@ export type DateChipProps = {
 /**
  * Pastille de jours restants : « Périmé », « Auj. », « Demain », « 2 j ».
  * Couleur selon l'urgence, mais le texte suffit à lui seul ; un libellé long
- * (« Plus que 2 jours ») est fourni aux lecteurs d'écran.
+ * (« Plus que 2 jours ») est fourni aux lecteurs d'écran. Rien pour un aliment sans date.
  */
 export function DateChip({ days, soonThreshold = DEFAULT_SOON_THRESHOLD, className }: DateChipProps) {
+  if (isUndated(days)) return null;
   const urgency = urgencyOf(days, soonThreshold);
   return (
     <span

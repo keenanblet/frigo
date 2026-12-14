@@ -6,14 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, CornerDownLeft, X } from "lucide-react";
 import { CategoryChips } from "@/components/foods/category-chips";
 import { DateChips, keepKeyboardOpen } from "@/components/foods/date-chips";
+import { QuantityField } from "@/components/foods/quantity-field";
 import { ZoneChips } from "@/components/foods/zone-chips";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useBasket } from "@/lib/basket/use-basket";
 import { cn } from "@/lib/cn";
 import { useFoodReference } from "@/lib/data";
-import { formatExpiry } from "@/lib/dates";
-import { FREEZER_DATE_SHORTCUTS } from "@/lib/meals/meal-type";
 import { plural } from "@/lib/plural";
 import { addToZoneHref, zoneFromSlug, zoneOf } from "@/lib/storage/zones";
 import { useKeyboardInset } from "@/lib/use-keyboard-inset";
@@ -161,11 +160,18 @@ export function AddView() {
         </div>
       ) : null}
 
+      <QuantityField
+        className="mt-3"
+        quantity={composer.quantity}
+        unit={composer.unit}
+        onChange={composer.selectQuantity}
+        onEnter={() => add()}
+      />
       <DateChips
         className="mt-2"
-        value={current.date}
+        value={hasName || current.explicit ? current.date : null}
         today={today}
-        shortcuts={current.storage === "freezer" ? FREEZER_DATE_SHORTCUTS : undefined}
+        allowNone
         proposal={hasName ? current.proposal : null}
         proposalSelected={hasName && !current.explicit && current.proposal !== null}
         onSelectProposal={composer.selectProposal}
@@ -196,8 +202,13 @@ export function AddView() {
               />
             </button>
             <span className="shrink-0 whitespace-pre">
-              {"  "}jusqu&apos;au {formatExpiry(current.date, today)}
-              {!current.explicit && !current.proposal ? " (par défaut)" : ""}
+              {current.explicit
+                ? ""
+                : current.proposal?.label === "Estimée"
+                  ? "  date estimée"
+                  : current.proposal
+                    ? "  même date qu'avant"
+                    : "  date par défaut"}
             </span>
           </p>
         ) : zone ? (
@@ -223,6 +234,18 @@ export function AddView() {
           }
           className="mb-1"
         />
+      ) : null}
+      {hasName ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          className="mt-2"
+          disabled={parsed.invalidDate !== null}
+          onMouseDown={keepKeyboardOpen}
+          onClick={() => add()}
+        >
+          Ajouter au panier
+        </Button>
       ) : null}
 
       {count ? (

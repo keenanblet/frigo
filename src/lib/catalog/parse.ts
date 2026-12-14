@@ -14,6 +14,8 @@ export type ParsedInput = {
   exactDate: boolean;
   /** Texte saisi sans la date (remplace le champ quand on choisit une puce). */
   textWithoutDate: string;
+  /** Texte saisi sans la quantité (la remplace quand on la règle avec − / +). */
+  textWithoutQuantity: string;
   /** Fin de saisie qui ressemble à une date sans en être une : « 31/02 », « 29/ ». */
   invalidDate: string | null;
 };
@@ -113,6 +115,7 @@ export function parseQuickInput(raw: string, today: IsoDate): ParsedInput {
     date: tail?.date ?? null,
     exactDate: Boolean(tail?.date && tail.exact),
     textWithoutDate: body,
+    textWithoutQuantity: tail ? `${name} ${text.slice(tail.index).trim()}`.trim() : name,
     invalidDate: tail && !tail.date ? text.slice(tail.index).trim() : null,
   };
 }
